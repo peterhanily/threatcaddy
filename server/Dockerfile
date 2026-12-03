@@ -1,5 +1,5 @@
 # Official multi-platform Node 24.22.3 security-release index, verified against Docker Hub on 2026-11-15.
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build
 
 RUN npm install --global npm@11.19.0
 
@@ -17,7 +17,7 @@ COPY scripts/ ./scripts/
 
 RUN npm run build
 
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
 
 WORKDIR /app
 
