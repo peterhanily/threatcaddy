@@ -238,7 +238,8 @@ Real-time collaboration is powered by WebSocket connections between the client a
 - 30 messages per second per connection.
 - 50 messages per second per user (across all connections).
 - Maximum 10 connections per user.
-- Maximum 64KB per message.
+- Maximum 64KB per message; the server ignores longer messages, and closes the connection (code 1009) on a message over 1 MiB without reading it.
+- An upgrade request that has not become a WebSocket within 10 seconds is closed.
 
 Entity-change messages are wake-up hints: `applyRemoteChange()` requests the normal generation-checked sync cycle instead of applying the WebSocket payload directly. Current access is rechecked before scoped delivery; a subscription is not a permanent authorization grant.
 
