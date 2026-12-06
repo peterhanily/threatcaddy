@@ -36,6 +36,7 @@ import { initAdminSecret, initRegistrationMode, initServerName, getServerName, i
 import { pruneOldData } from './services/cleanup-service.js';
 import { initAdminKey } from './middleware/admin-auth.js';
 import { handleWSConnection, handleWSMessage, handleWSClose } from './ws/handler.js';
+import { guardWebSocketUpgrades } from './ws/upgrade-guard.js';
 import { db, sql as pgSql } from './db/index.js';
 import { sessions } from './db/schema.js';
 import { rateLimiter, proxyConfiguration } from './middleware/rate-limit.js';
@@ -50,7 +51,7 @@ import { reconcileStorage, storageLimits } from './services/storage-policy.js';
 
 const app = new Hono();
 app.onError(globalErrorHandler);
-const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
+const { injectWebSocket, upgradeWebSocket, wss } = createNodeWebSocket({ app });
 
 // Configurable CORS — defaults to common ThreatCaddy origins if not set
 const DEFAULT_ORIGINS = 'https://threatcaddy.com,http://localhost:5173,http://localhost:4173,http://localhost:3000,http://localhost:8080,http://127.0.0.1:5173,http://127.0.0.1:4173';
@@ -246,6 +247,7 @@ async function main() {
   });
 
   injectWebSocket(server);
+  guardWebSocketUpgrades(server, wss);
 
   const adminServer = serve({
     fetch: adminApp.fetch,
