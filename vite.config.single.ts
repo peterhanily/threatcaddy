@@ -28,10 +28,12 @@ function stripCSPForSingleFile(): Plugin {
       handler(html) {
         const hostedCSP = /<meta\s+http-equiv="Content-Security-Policy"[^>]*\/?\s*>/i;
         if (!hostedCSP.test(html)) throw new Error('Standalone build expects the hosted Content-Security-Policy meta to replace.');
-        return html
-          .replace(hostedCSP, STANDALONE_CSP)
-          // The hosted stale-chunk guard is unnecessary for a monolithic file.
-          .replace(/<script\s+src="\.\/chunk-reload-guard\.js"[^>]*>\s*<\/script>/i, '');
+        // The hosted stale-chunk guard is unnecessary for a monolithic file.
+        // Remove the exact tag index.html carries, and fail if it is missing or
+        // repeated rather than leave a reference to a file the standalone lacks.
+        const parts = html.replace(hostedCSP, STANDALONE_CSP).split('<script src="./chunk-reload-guard.js"></script>');
+        if (parts.length !== 2) throw new Error('Standalone build expects exactly one hosted chunk-reload guard to remove.');
+        return parts.join('');
       },
     },
   };

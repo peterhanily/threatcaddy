@@ -3,6 +3,32 @@
 Keep the complete audit and publication gates enabled. Settings, repository
 changes, published artifacts and running server deployments are separate states.
 
+## 6 December 2026 update
+
+Advisories published from 1 December made the root and server dependency
+audits fail (cross-spawn, ws) and the server image scan fail (the same
+packages plus Alpine's busybox and OpenSSL), which blocked every pull request
+and main push from publishing. Dependabot also reported DOMPurify, and CodeQL
+reported the standalone build config again. These are fixed as below, with no
+audit exception: `scripts/dependency-audit-exceptions.json` stays empty. Every
+newly locked release had passed the seven-day release window. Dependabot's
+minimatch alert stays unfixed; see Remaining dependency advisories.
+
+| Package/advisory | Where it was | Change |
+| --- | --- | --- |
+| cross-spawn [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) (critical), [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh) and [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f) (high); all three affect Windows only | Root: ESLint and glob's foreground-child (development), and cross-env, which Excalidraw declares but the client bundle never includes. Server image: cross-env, which argon2's install script runs | 7.0.6 to 7.1.2 in both lockfiles; the declared ranges already allowed it |
+| ws [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) (high): automatic pong replies were not bounded | Server image: the team server's WebSocket, through `@hono/node-ws`, reachable before authentication | 8.22.0 to 8.23.1 in the server lockfile |
+| DOMPurify [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j) (high): a `SAFE_FOR_TEMPLATES` bypass | The client's HTML sanitizer. ThreatCaddy never sets `SAFE_FOR_TEMPLATES`, so its configurations were not affected | `^3.5.0`; only the DOMPurify lockfile entry changed |
+| Alpine busybox CVE-2026-140044 (high), OpenSSL CVE-2026-107494 (critical) and CVE-2026-124709 (high) | The server runtime image's Alpine 3.24.4 base | Minimum-version floors in the runtime stage's `apk add`, like zlib's: busybox, busybox-binsh and ssl_client 1.37.0-r32, libcrypto3 and libssl3 3.5.10-r0 (CVE-2026-124709 was fixed in 3.5.9-r2, CVE-2026-107494 in 3.5.10-r0). `scripts/ci-server-image.test.mjs` checks them |
+
+The Alpine floors fix the system packages the image scan reports; none of the
+three CVEs reached the server. The busybox CVE concerns
+busybox's `httpd` service, which the image never runs. Both OpenSSL CVEs
+concern QUIC, which the server does not use; Node also links its own OpenSSL
+(3.5.9 in Node 24.22.3), which the floors do not change. Dependabot's Node
+24.23.0 base image is a feature release without security fixes, so it stays a
+routine update.
+
 ## 18 November 2026 picomatch audit exception (removed the same day)
 
 GitHub withdrew GHSA-fc5q-39xc-vjpf at 15:38 UTC on 18 November 2026, after
@@ -124,15 +150,15 @@ claim that future advisories cannot affect the lockfiles.
 
 ## Remaining dependency advisories
 
-Since the picomatch advisory was withdrawn on 18 November 2026, the extension
-and server audits are clean. The root full audit reports two moderate
-advisories, minimatch and glob below; deepmerge is no longer reported. These
-build-time packages remain under review:
+After the 6 December 2026 update, the server and extension audits are clean.
+The root full audit reports five moderate and one low advisory, all in build
+tooling:
 
 | Package/advisory | Reachability and remaining action |
 | --- | --- |
-| [minimatch / GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) | ESLint, TypeScript ESLint and Workbox consume repository-controlled patterns. The advisory concerns amplification with optimization level 2. Fixed 11.x is incompatible with several 3.x/5.x callers. Await compatible parent updates/backports; do not globally force 11.x. |
-| [glob / GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) | Workbox enumerates local build files with glob 11.x. Cancellation may fail to stop traversal; fixed in 14.0.2. Latest Workbox 7.4.1 still requires 11.x. Await a supported parent update. |
+| minimatch 10.2.6: [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) and [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4); glob 11.1.0: [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) and [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) (all moderate) | Workbox 7.4.1, the latest, requires glob 11, and glob 11 needs minimatch 10, which gets no more fixes. Workbox lists the build's own files with nine patterns and three ignores that the repository controls. Moving Workbox to glob 14 was tried on 6 December and dropped: the CommonJS build that Workbox loads, in glob 14 and in glob 15, bundles its own minimatch 11.0.5. That copy is covered by [GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw) (high), GHSA-hqmv-qgp3-jx75 and GHSA-c859-jr93-m5j4, and no audit or Dependabot alert can see it. Await a Workbox release on a fixed glob; check for bundled copies before overriding a package. |
+| [terser / GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44) (moderate) | Only Workbox uses terser (5.51.2), to minify the service worker. The advisory concerns an input source map's sources copied into the output map, and the build writes no source maps. Take 5.51.4 with the next routine update. |
+| [minimatch / GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w) (low) | minimatch 11.0.9, used by TypeScript ESLint with repository-controlled patterns. 11.0.10 fixes it and passes the seven-day window on 7 December; take it with the next routine update. |
 
 These packages are not imported by application/server request handlers. Build
 inputs/configuration must remain trusted; CI jobs retain their time limits.
@@ -157,7 +183,7 @@ text extraction is not the HTML security boundary: `renderMarkdown` and
 | 6–7, standalone builder | False positives: checks the known Vite output shape, rejects ambiguous references/unsafe script delimiters, and does not sanitize user HTML. Script raw-text comment states differ from ordinary HTML comments. Standalone tests cover embedding boundaries. |
 | 8, 11–13, extension extraction | False positives for executable HTML injection: produces untrusted note/LLM text, never safe HTML. It does not bypass DOMPurify. Regex extraction can be imperfect on malformed HTML; consumers must treat the result as untrusted. |
 | 14, evidence XML extraction | False positive for executable HTML injection: extracted document text becomes note content, whose HTML renderer is separately sanitized. No safe-HTML guarantee is made. |
-| 15, standalone config | False positive: removes the known hosted chunk guard from the repository's index.html; not an untrusted HTML sanitizer. |
+| 15, 17, 20, standalone config | Fixed on 6 December 2026, after #15 and #17 were dismissed as false positives: the config removes the exact hosted chunk-guard tag from the repository's index.html with `split`/`join` instead of a regular expression, and fails the build when the tag is missing or repeated. The standalone output is unchanged apart from its build time. |
 
 Dismiss confirmed false positives individually with this evidence, without
 disabling queries or excluding source directories. Reopen if these helpers

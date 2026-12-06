@@ -22,15 +22,18 @@ FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adee
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-# The base image's zlib predates the CVE-2026-4738 fix in Alpine 3.24's 1.4-r0.
-# A minimum-version constraint upgrades it, keeps resolving after Alpine replaces
-# that revision, and fails the build when no fixed zlib is available.
+# The base image's zlib predates the CVE-2026-4738 fix in Alpine 3.24's 1.4-r0,
+# its busybox, busybox-binsh and ssl_client the CVE-2026-140044 fix in
+# 1.37.0-r32, and its OpenSSL libraries the CVE-2026-124709 fix in 3.5.9-r2 and
+# the CVE-2026-107494 fix in 3.5.10-r0. Minimum-version constraints upgrade
+# them, keep resolving after Alpine replaces those revisions, and fail the build
+# when no fixed package is available.
 # Package managers are installation tools, not part of the runtime interface.
 # Container maintenance invokes the packaged Node CLIs directly. The runtime
 # never loads ssh2's test suite (third-party test private keys that secret
 # scanners flag) or the compile cache npm leaves in /tmp; prune them in this
 # layer so their bytes never ship.
-RUN apk add --no-cache 'zlib>=1.4-r0' && \
+RUN apk add --no-cache 'zlib>=1.4-r0' 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' && \
     npm install --global npm@11.19.0 && \
     npm ci --omit=dev && \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* && \

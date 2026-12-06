@@ -58,6 +58,16 @@ describe('C-CSP-1 standalone policy', () => {
     expect(() => transform('<head><meta charset="UTF-8" /></head>')).toThrow(/Content-Security-Policy/);
   });
 
+  it('removes the hosted chunk-reload guard, and fails the build if it is missing or repeated', async () => {
+    const transform = await standaloneTransform();
+    const index = readFileSync(INDEX_HTML, 'utf8');
+    const guard = '<script src="./chunk-reload-guard.js"></script>';
+    expect(index.split(guard)).toHaveLength(2);
+    expect(String(transform(index))).not.toContain('chunk-reload-guard');
+    expect(() => transform(index.replace(guard, ''))).toThrow(/chunk-reload guard/);
+    expect(() => transform(index.replace(guard, guard + guard))).toThrow(/chunk-reload guard/);
+  });
+
   it('runs the boot guard first, directly after the standalone policy (SITE-1)', async () => {
     const { default: config } = await import('../../vite.config.single');
     const plugins = ((config.plugins ?? []) as PluginOption[]).flat(Infinity as 1) as Plugin[];

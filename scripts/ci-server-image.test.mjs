@@ -54,6 +54,12 @@ test('runtime OS packages use minimum-version constraints, never exact revisions
   }
   // CVE-2026-4738: the Node base ships an older zlib, so the floor must still upgrade it.
   assert.match(runtimeStage, /apk add --no-cache 'zlib>=1\.4-r0'/);
+  // CVE-2026-140044 (busybox) and CVE-2026-107494/CVE-2026-124709 (OpenSSL): the same.
+  const runtimeInstall = runtimeStage.match(/apk add[^\n]*/)?.[0] ?? '';
+  for (const floor of ['busybox>=1.37.0-r32', 'busybox-binsh>=1.37.0-r32', 'ssl_client>=1.37.0-r32',
+    'libcrypto3>=3.5.10-r0', 'libssl3>=3.5.10-r0']) {
+    assert.ok(runtimeInstall.includes(`'${floor}'`), `Runtime stage must keep the floor ${floor}`);
+  }
 });
 
 test('the runtime image defaults to production behaviour and reports its own health', () => {
