@@ -151,14 +151,15 @@ claim that future advisories cannot affect the lockfiles.
 ## Remaining dependency advisories
 
 After the 6 December 2026 update, the server and extension audits are clean.
-The root full audit reports five moderate and one low advisory, all in build
-tooling:
+On 8 December terser moved to 5.51.4 (GHSA-6jpm-p5cq-9q44: Workbox's
+service-worker minifier; the build writes no source maps, and its Workbox output
+is byte-identical) and TypeScript ESLint's minimatch to 11.0.10
+(GHSA-3924-r96c-gp9w), both lockfile only. The root full audit now reports four
+moderate advisories, all from Workbox's glob 11:
 
 | Package/advisory | Reachability and remaining action |
 | --- | --- |
 | minimatch 10.2.6: [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) and [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4); glob 11.1.0: [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) and [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) (all moderate) | Workbox 7.4.1, the latest, requires glob 11, and glob 11 needs minimatch 10, which gets no more fixes. Workbox lists the build's own files with nine patterns and three ignores that the repository controls. Moving Workbox to glob 14 was tried on 6 December and dropped: the CommonJS build that Workbox loads, in glob 14 and in glob 15, bundles its own minimatch 11.0.5. That copy is covered by [GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw) (high), GHSA-hqmv-qgp3-jx75 and GHSA-c859-jr93-m5j4, and no audit or Dependabot alert can see it. Await a Workbox release on a fixed glob; check for bundled copies before overriding a package. |
-| [terser / GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44) (moderate) | Only Workbox uses terser (5.51.2), to minify the service worker. The advisory concerns an input source map's sources copied into the output map, and the build writes no source maps. Take 5.51.4 with the next routine update. |
-| [minimatch / GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w) (low) | minimatch 11.0.9, used by TypeScript ESLint with repository-controlled patterns. 11.0.10 fixes it and passes the seven-day window on 7 December; take it with the next routine update. |
 
 These packages are not imported by application/server request handlers. Build
 inputs/configuration must remain trusted; CI jobs retain their time limits.
